@@ -176,6 +176,7 @@ def main():
     parser.add_argument("--ports", "-p", required=True, help="Ports for nmap (e.g., 22,80,443 or 1-1000).")
     parser.add_argument("--mode", choices=("host", "network"), default="host", help="Scan mode.")
     parser.add_argument("--prefix", type=int, default=24, help="Prefix when scanning network.")
+    parser.add_argument("--hop", default=None, help="Hop index or range to scan (e.g. 4 or 4-10). 1-based index.")
     parser.add_argument("--outdir", default=None, help="Output directory (default ./scan_results/<timestamp>/).")
     parser.add_argument("--no-sudo-scan", action="store_true", help="Force -sT connect scan.")
     parser.add_argument("--nmap-extra", default="", help="Extra nmap args as string.")
@@ -222,9 +223,36 @@ def main():
     extra_args = args.nmap_extra.split() if args.nmap_extra else []
     prefer_syn = (os.geteuid() == 0) and (not args.no_sudo_scan)
 
-    # prepare scan targets
+    # prepare scan targets, ignoring the traceroute target IP, and filtering by hop range
+    def parse_hop_arg(hop_arg, num_hops):
+        if not hop_arg:
+            return 0, num_hops  # all hops
+        if '-' in hop_arg:
+            parts = hop_arg.split('-')
+            try:
+                start = max(0, int(parts[0]) - 1)
+                end = min(num_hops, int(parts[1]))
+                if start >= end:
+                    return 0, num_hops
+                return start, end
+            except Exception:
+                return 0, num_hops
+        else:
+            try:
+                idx = int(hop_arg) - 1
+                if idx < 0 or idx >= num_hops:
+                    return 0, num_hops
+                return idx, idx + 1
+            except Exception:
+                return 0, num_hops
+
+    start_hop, end_hop = parse_hop_arg(args.hop, len(hops))
     targets: List[str] = []
-    for hop_ip in hops:
+    for i, hop_ip in enumerate(hops):
+        if hop_ip == args.target:
+            continue  # skip the traceroute target IP
+        if i < start_hop or i >= end_hop:
+            continue  # skip hops outside the selected range
         if args.mode == "host":
             targets.append(hop_ip)
         else:
