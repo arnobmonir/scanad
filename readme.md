@@ -1,23 +1,34 @@
-````markdown
 # ScanAd
 
-ScanAd is a Python-based tool for scanning and collecting data from advertisements. It automates the process of detecting, retrieving, and displaying ad-related information from specified sources.
+ScanAd is a Python tool that automates network reconnaissance by combining **traceroute** and **nmap** scans. It traces the route to a target, identifies hops, and then scans each hop (host or network) for open ports, producing clean, actionable results.
 
 ## Features
 
-- Scan and retrieve ad information automatically.
-- Supports multiple ad sources (customizable in the script).
-- Outputs collected data in a readable format.
-- Lightweight and easy to use.
+- Run traceroute to a target and extract all hops.
+- Perform nmap scans on each hop (supports host or network mode).
+- Only reports hosts with open ports.
+- Generates multiple outputs:
+  - `final_results.txt` – clean IP:ports mapping, one line per host.
+  - `summary.txt` – human-readable summary of results.
+  - `nmap_<target>.txt` – raw nmap outputs for targets with open ports.
+  - Optional JSON output for easy integration.
+- Supports concurrent scanning with configurable thread count.
+- Automatically checks for and can install required tools (`nmap` and `traceroute`).
 
 ## Requirements
 
 - Python 3.x
-- Required Python packages (install via `pip`):
+- Linux system (requires `nmap` and `traceroute`)
+- Optional: `sudo` privileges for SYN scans (`-sS`)
+
+### Install dependencies
 
 ```bash
-pip install requests beautifulsoup4
+sudo apt update
+sudo apt install nmap traceroute -y
 ````
+
+Or use the script with `--auto-install` to attempt automatic installation.
 
 ## Installation
 
@@ -25,53 +36,79 @@ pip install requests beautifulsoup4
 
 ```bash
 git clone https://github.com/arnobmonir/scanad.git
-```
-
-2. Navigate to the project directory:
-
-```bash
 cd scanad
 ```
 
-3. Install required dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-> If `requirements.txt` is not present, install manually:
-
-```bash
-pip install requests beautifulsoup4
-```
+2. Ensure dependencies are installed (`nmap` and `traceroute`).
 
 ## Usage
 
-Run the main script:
+Basic usage:
 
 ```bash
-python scanad.py
+sudo python3 scanad.py --target 8.8.8.8 --ports 22,80,443
 ```
 
-Follow the on-screen prompts to start scanning ads. The script will fetch and display ad data in the console.
+Scan a network with a specific prefix:
+
+```bash
+python3 scanad.py -t google.com -p 80 --mode network --prefix 24
+```
+
+### Options
+
+* `--target, -t` : Target host or domain (default: `8.8.8.8`)
+* `--ports, -p` : Comma-separated ports or port ranges to scan (required)
+* `--mode` : Scan mode (`host` or `network`, default: `host`)
+* `--prefix` : Network prefix when using network mode (default: `24`)
+* `--outdir` : Output directory (default: `./scan_results/<timestamp>/`)
+* `--no-sudo-scan` : Force TCP connect scan (`-sT`) instead of SYN scan
+* `--nmap-extra` : Additional nmap arguments
+* `--concurrency` : Number of concurrent scans (default: `4`)
+* `--json` : Save results in JSON format
+* `--auto-install` : Automatically install missing tools
+
+### Output
+
+* `final_results.txt` : Clean IP-to-ports mapping (only hosts with open ports)
+* `summary.txt` : Human-readable scan summary
+* `traceroute_raw.txt` : Raw traceroute output
+* `nmap_<target>.txt` : Detailed nmap results for each target with open ports
+* Optional JSON file (`scan_results.json`) if `--json` is used
+
+## Example
+
+```bash
+sudo python3 scanad.py -t 8.8.8.8 -p 22,80 --concurrency 6 --json
+```
+
+Outputs:
+
+```
+scan_results/
+├── final_results.txt
+├── hops.txt
+├── summary.txt
+├── traceroute_raw.txt
+├── nmap_8.8.8.8.txt
+└── scan_results.json
+```
 
 ## Contributing
 
-Contributions are welcome! If you find a bug or want to add features:
+Contributions, issues, and feature requests are welcome. To contribute:
 
-1. Fork the repository.
-2. Create a new branch (`git checkout -b feature-name`).
-3. Commit your changes (`git commit -m "Add feature"`).
-4. Push to the branch (`git push origin feature-name`).
-5. Open a Pull Request.
+1. Fork the repository
+2. Create a feature branch (`git checkout -b my-feature`)
+3. Commit your changes (`git commit -m "Add feature"`)
+4. Push to the branch (`git push origin my-feature`)
+5. Open a pull request
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+MIT License. See [LICENSE](LICENSE) for details.
 
 ## Disclaimer
 
-This tool is intended for educational purposes only. Do not use it to scrape or collect data without permission. The author is not responsible for any misuse of this tool.
+Intended for educational or authorized security testing only. The author is not responsible for misuse.
 
-```
-```
